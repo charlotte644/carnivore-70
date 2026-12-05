@@ -434,7 +434,7 @@ function renderToday(){
   $('ttasks').innerHTML=T.map(t=>{
     if(t.kind==='steps')return '<div class="task"><div class="tick" style="border-color:'+(steps>=goal?'var(--good)':'var(--line)')+';color:var(--good)">'+(steps>=goal?CHECK.replace('<svg','<svg style="opacity:1"'):'')+'</div><div><div class="k">Steps · dog and buggy walks count</div><div class="n">'+nf(steps)+' of '+nf(goal)+'</div><div class="meter"><i style="width:'+clamp(steps/goal*100,0,100)+'%"></i></div>'+(extra?'<div class="p">Includes '+nf(extra)+' from extra exercise</div>':'<div class="p">Type your phone’s step count</div>')+'</div><div class="steps"><input id="stin" type="number" inputmode="numeric" placeholder="0" value="'+(phone||'')+'" aria-label="Steps from your phone"></div></div>';
     const on=!!st[t.id];
-    if(t.kind==='meal'&&sk)return '<div class="task" style="opacity:.7"><div class="tick" aria-hidden="true"></div><div><div class="k">'+t.m.k+' · moved</div><div class="n">'+t.m.n+'</div><div class="p">You ate at '+clock(sk.t)+', less than 10 hours before 6pm, so your next meal is '+whenLabel(nextMealAfter(sk.t))+'.</div></div><span></span></div>';
+    if(t.kind==='meal'&&sk)return '<div class="task" style="opacity:.7"><div class="tick" aria-hidden="true"></div><div><div class="k">'+t.m.k+' · skipped</div><div class="n">'+t.m.n+'</div><div class="p">You broke your fast at '+clock(sk.t)+', so skip this meal. Next meal '+whenLabel(nextMealAfter(sk.t))+'.</div></div><span></span></div>';
     if(t.kind==='meal')return '<div class="task"><button class="tick" data-tk="'+t.id+'" aria-pressed="'+on+'" aria-label="Mark '+t.m.k+' eaten">'+CHECK+'</button><div><div class="k">'+t.m.k+(isBreak(i)?'':' · 18:00')+'</div><div class="n">'+t.m.n+'</div>'+(t.m.side?'<div class="p">'+t.m.side+'</div>':'')+'<div class="p"><b>'+mealText(t.m,p)+'</b></div></div><span></span></div>';
     return '<div class="task"><button class="tick" data-tk="'+t.id+'" aria-pressed="'+on+'" aria-label="Mark '+t.n+' done">'+CHECK+'</button><div><div class="k">'+(t.opt?'Optional':'Workout')+'</div><div class="n">'+t.n+'</div><div class="p">'+t.p+'</div></div><span></span></div>'}).join('');
 }
@@ -453,8 +453,9 @@ function renderEx(){
 const H=36e5;
 function breaksOf(p){const a=[];Object.keys(S.days).forEach(k=>{const d=S.days[k]&&S.days[k][p];if(d&&Array.isArray(d.br))d.br.forEach((b,j)=>{if(b&&Number(b.t))a.push({t:Number(b.t),w:String(b.w||''),k,j})})});return a.sort((x,y)=>x.t-y.t)}
 const at18=ms=>{const d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),18,0).getTime()};
-function nextMealAfter(t){let n=at18(t);if(n<=t)n=at18(t+24*H);if(n-t<10*H)n=at18(n+24*H);return n}
-function skipped(p,i){const d=dayDate(i),S18=new Date(d.getFullYear(),d.getMonth(),d.getDate(),18,0).getTime();return breaksOf(p).filter(b=>b.t<S18&&S18-b.t<10*H).pop()||null}
+/* broke your fast? skip that day's meal and eat at 6pm the next day (00:00-04:00 counts as the night before) */
+function nextMealAfter(t){const d=new Date(t);if(d.getHours()<4)d.setDate(d.getDate()-1);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,18,0).getTime()}
+function skipped(p,i){const d=dayDate(i),S18=new Date(d.getFullYear(),d.getMonth(),d.getDate(),18,0).getTime();return breaksOf(p).filter(b=>b.t<S18&&nextMealAfter(b.t)>S18).pop()||null}
 const clock=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
 function whenLabel(ms){const t=new Date(),d=new Date(ms),a=new Date(t.getFullYear(),t.getMonth(),t.getDate()),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((b-a)/864e5);return (n===0?'today':n===1?'tomorrow':DLONG[(d.getDay()+6)%7])+' at '+clock(ms)}
 function renderFast(){
@@ -473,12 +474,12 @@ function renderFast(){
     const last=Math.max(lb?lb.t:0,t19);
     if(open){big='Eating window open';sub='Closes at 19:00, '+dur(1140-nm)+' left'}
     else{big=dur(Math.max(0,Math.round((now-last)/6e4)))+' fasted';sub=(lb&&last===lb.t?'Since you ate at '+clock(lb.t)+'. ':'')+'Next meal '+whenLabel(next)+', '+dur(Math.round((next-now)/6e4))+' to go'}
-  }else{const sk=skipped(p,i);big=sk?'Meal moved':'One meal at 18:00';sub=sk?'You ate at '+clock(sk.t)+', so this day’s meal moves to the next 6pm':'Fast all day, then one big plate'}
+  }else{const sk=skipped(p,i);big=sk?'Meal skipped':'One meal at 18:00';sub=sk?'You broke your fast at '+clock(sk.t)+', so skip this meal and eat at 6pm the next day':'Fast all day, then one big plate'}
   el.innerHTML='<div class="h"><h2>Fasting</h2><span>One meal a day</span></div>'+
   '<div class="fst"><div><div class="num">'+big+'</div><small>'+sub+'</small></div></div>'+
   '<div class="fbar" aria-hidden="true"><i style="left:75%;width:4.17%"></i>'+mine.map(b=>{const d=new Date(b.t);return '<s style="left:'+((d.getHours()*60+d.getMinutes())/14.4)+'%"></s>'}).join('')+(isToday?'<b style="left:'+(nm/14.4)+'%"></b>':'')+'</div><div class="fax"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>'+
   list+form+
-  '<p style="font-size:14px;color:var(--mute);margin:12px 0 0">One big plate at 18:00, finished by 19:00. If you eat earlier, your next meal is the next 6pm, or the 6pm after that if it’s less than 10 hours away.</p>'}
+  '<p style="font-size:14px;color:var(--mute);margin:12px 0 0">One big plate at 18:00, finished by 19:00. If you break your fast, skip that day’s meal and eat again at 6pm the next day. Eating late at night (say 10pm) also means 6pm the next day.</p>'}
 function renderWater(){
   const i=S.day,p=S.who,g=waterGoal(p),n=Number(dayState(i,p).wa)||0,el=$('waterc');
   const L=v=>String(Math.round(v*25)/100);
