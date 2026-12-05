@@ -511,7 +511,8 @@ function renderStepc(){
   if($('sdreset'))$('sdreset').onclick=()=>{S.stDraft=null;const o=Object.assign({},S.prof[p]);delete o.steps;S.prof[p]=o;write('plan/profile',{[p]:o},true);render();toast('Back to the plan’s steps')};
 }
 /* ---- SPARE TIME: a 20–30 minute follow-along workout for the areas you pick ---- */
-const AREAS=[['arms','Arms'],['back','Back'],['legs','Legs'],['belly','Belly'],['cardio','Cardio'],['stretch','Stretch'],['balance','Balance'],['meditation','Meditation'],['surprise','Surprise me']];
+const AREAS=[['warmup','Warm-up'],['arms','Arms'],['back','Back'],['legs','Legs'],['glutes','Glutes'],['belly','Belly'],['toning','Toning'],['pilates','Pilates'],['cardio','Cardio'],['boxercise','Boxercise'],['running','Running'],['stretch','Stretch'],['balance','Balance'],['cooldown','Cool-down'],['meditation','Meditation'],['surprise','Surprise me']];
+const SURPRISE=['arms','back','legs','glutes','belly','toning','pilates','cardio','boxercise','balance'];
 const LIB={
  arms:[['Press-ups','On your knees is fine. Chest to the floor, elbows at 45°'],['Chair tricep dips','Hands on a sturdy chair, bend elbows straight back'],['Backpack curls','Hold the backpack by the handle, curl it to your chest'],['Plank shoulder taps','Hips still, tap each shoulder in turn'],['Pike press-ups','Hips high, lower your head towards the floor'],['Backpack overhead press','Press it straight up, ribs down'],['Wall press-ups','Hands on the wall, slow and controlled'],['Big arm circles','Forwards for half, backwards for half']],
  back:[['Backpack rows','Hinge forward, pull the bag to your belly button'],['Superman hold','Lie on your front, lift arms and legs, hold'],['Reverse snow angels','Face down, sweep arms from hips to overhead'],['Bird dog','On all fours, opposite arm and leg out, switch'],['Backpack deadlifts','Soft knees, push hips back, flat back'],['Prone Y raises','Face down, lift arms in a Y, squeeze shoulder blades'],['Good mornings','Hands behind head, hinge at the hips'],['Doorframe rows','Hold a doorframe, lean back, pull yourself in']],
@@ -519,9 +520,15 @@ const LIB={
  belly:[['Plank','Elbows under shoulders, squeeze your bum'],['Dead bug','Back flat to the floor, opposite arm and leg out'],['Bicycle crunches','Slow, elbow towards the opposite knee'],['Lying leg raises','Hands under your bum, lower legs slowly'],['Side plank','Switch sides half way'],['Mountain climbers','Knees to chest, steady pace'],['Heel taps','Shoulders up, tap each heel'],['Hollow hold','Lower back pressed down, arms by your ears']],
  cardio:[['Step jacks','Step out and in, arms up. Jump if you like'],['High knees','March or jog, knees to hip height'],['Fast feet','Quick little steps on the spot'],['Skaters','Side to side, land softly'],['Shadow boxing','Jabs and crosses, stay light on your feet'],['Step-back burpees','Hands down, step back, step in, stand'],['Butt kicks','Heels to your bum, jog on the spot'],['Squat to reach','Squat, then reach high onto your toes']],
  stretch:[['Cat cow','On all fours, round then arch slowly'],['Child’s pose','Knees wide, arms long, breathe into your back'],['Hip flexor stretch','Kneel, one foot forward, tuck your hips. Switch half way'],['Hamstring fold','Sit, legs long, reach for your toes'],['Chest opener','Hands clasped behind you, lift gently'],['Thread the needle','On all fours, slide one arm under. Switch half way'],['Figure-four stretch','On your back, ankle on knee, pull in. Switch half way'],['Slow neck rolls','Half circles, side to side']],
+ glutes:[['Glute bridges','Push through your heels, squeeze hard at the top'],['Single-leg glute bridge','One foot down, other leg up. Switch half way'],['Donkey kicks','On all fours, kick one heel to the ceiling. Switch half way'],['Fire hydrants','On all fours, lift one knee out to the side. Switch half way'],['Sumo squats','Feet wide, toes out, sit straight down'],['Clamshells','Lie on your side, knees bent, open the top knee. Switch half way'],['Frog pumps','Soles of the feet together, lift your hips'],['Curtsy lunges','Step one leg behind and across, alternate']],
+ toning:[['Squat to press','Squat holding the backpack, stand and press it overhead'],['Bottle tricep kickbacks','Hinge forward, straighten your arms back'],['Bottle lateral raises','Arms out to shoulder height, slow down'],['Plié squat pulses','Wide squat, small pulses at the bottom'],['Plank up-downs','Elbows to hands and back, keep hips still'],['Bottle reverse flys','Hinge forward, open your arms like wings'],['Lunge with a twist','Lunge forward, twist over the front knee, alternate'],['Calf raise and press','Rise onto your toes as you press the bottles up']],
+ pilates:[['The hundred','Legs at tabletop, pump your arms, breathe in for 5 and out for 5'],['Slow roll-ups','Peel up one bone at a time, then roll back down'],['Single-leg stretch','Hug one knee in, the other leg long. Swap'],['Criss-cross','Elbow towards the opposite knee, slow and controlled'],['Swimming','Face down, flutter opposite arm and leg'],['Side-lying leg lifts','Long legs, lift the top leg. Switch half way'],['Spine stretch forward','Sit tall, legs wide, reach forward from your waist'],['Leg circles','On your back, one leg up, small circles. Switch half way'],['Teaser prep','Knees bent, roll back halfway and hold'],['Shoulder bridge','Roll your spine up one bone at a time']],
+ boxercise:[['Jab, cross','Guard up, quick 1-2, back to guard'],['Jab, cross, hook','1-2-3, pivot on the front foot for the hook'],['Alternate uppercuts','Bend the knees, drive up from the legs'],['Alternate hooks','Elbows at 90°, turn your hips'],['Jab, cross, duck','Punch twice, then bob under'],['Body shots','Bend the knees, hooks to the body'],['Speed punches','Fast straight punches, light on your feet'],['Boxer bounce and jab','Bounce on your toes, jab every few bounces']],
  balance:[['Single-leg stand','Stand on one leg, switch half way'],['Heel-to-toe walk','Walk a straight line, heel touching toe'],['Single-leg deadlift','Hinge on one leg, reach to the floor. Switch half way'],['Tree pose','Foot on the inside of your calf or thigh. Switch half way'],['Clock reach','On one leg, tap the floor at 12, 3 and 6 o’clock'],['Knee raise hold','Lift one knee to hip height and hold. Switch half way'],['Eyes-closed stand','Feet together, eyes closed, near a wall'],['Side leg lifts','Hold a chair lightly, lift one leg out. Switch half way']]
 };
 const WARM=[['March on the spot','Swing your arms'],['Arm circles','Small to big'],['Hip circles','Hands on hips, both ways'],['Slow squats','Easy depth to start'],['Torso twists','Turn from the waist'],['Shoulder rolls','Back and down']];
+const WARM_MORE=[['Leg swings','Hold a wall, swing forwards and back. Switch half way'],['Easy walking lunges','Small steps, stay tall'],['Inchworms','Walk your hands out to a plank and back'],['Low-impact jacks','Step out and in, arms up'],['Cat cow','On all fours, round then arch'],['Ankle circles','Both ways, both feet']];
+const COOL_MORE=[['Figure-four stretch','On your back, ankle on knee. Switch half way'],['Hip flexor stretch','Kneel, tuck your hips. Switch half way'],['Thread the needle','Switch half way'],['Lying twist','Knees to one side, then the other'],['Calf stretch','Hands on a wall, back heel down. Switch half way'],['Deep breaths','Lie flat, slow breaths in and out']];
 const COOL=[['Hamstring fold','Soft knees, let your head hang'],['Quad stretch','Hold a wall, heel to bum. Switch half way'],['Chest opener','Hands clasped behind you'],['Child’s pose','Breathe slowly']];
 const MED=[['Settle in','Sit or lie comfortably. Let your shoulders drop',2],['Box breathing','In for 4, hold for 4, out for 4, hold for 4',5],['Body scan','Notice your feet, legs, belly, shoulders, face. Let each part soften',6],['Count your breaths','Count each out-breath to 10, then start again',5],['Three good things','Think of three things that went well today',3],['Just be','No counting. Notice sounds, then your breath',4],['Finish slowly','Wiggle fingers and toes, open your eyes',1]];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -529,28 +536,44 @@ const SP={areas:[],T:20,seq:null,title:'',i:0,left:0,on:false,h:null,wl:null,log
 function medSeq(sec){/* short sessions keep settle, breathing, body scan and finish; the finish is always 1 minute */
   const use=sec<600?MED.filter(x=>['Settle in','Box breathing','Body scan','Finish slowly'].includes(x[0])):MED,body=use.slice(0,-1),w=body.reduce((a,x)=>a+x[2],0),room=sec-60;let left=room;
   return body.map((x,j)=>{const s=j===body.length-1?left:Math.max(30,Math.floor(room*x[2]/w/30)*30);left-=s;return {n:x[0],tip:x[1],sec:s,k:'med'}}).concat([{n:use[use.length-1][0],tip:use[use.length-1][1],sec:60,k:'med'}])}
+/* fill `total` seconds with moves from `list`, `sec` each; the last one takes any spare seconds */
+function fill(list,total,sec,k){const n=Math.max(1,Math.floor(total/sec)),o=[];for(let j=0;j<n;j++){const x=list[j%list.length];o.push({n:x[0],tip:x[1],sec,k})}o[o.length-1].sec+=total-n*sec;return o}
+/* running: brisk-walk warm-up, run/walk intervals that get longer through the 10 weeks, easy-walk cool-down */
+function runSeq(total){const w=week(clamp(idxOf(new Date()),0,DAYS-1)),run=w<=2?60:w<=4?90:w<=6?120:180,walk=w<=2?90:60,o=[];
+  o.push({n:'Brisk walk',tip:'Swing your arms, build up the pace',sec:300,k:'warm'});
+  const cool=240,main=total-300-cool,n=Math.max(1,Math.floor(main/(run+walk)));
+  for(let j=0;j<n;j++){o.push({n:'Run',tip:'Easy jog. You should still be able to talk. Interval '+(j+1)+' of '+n,sec:run,k:'run'});o.push({n:'Walk',tip:j<n-1?'Brisk walk, get your breath back':'Last one done, keep walking',sec:walk,k:'walk'})}
+  o.push({n:'Easy walk',tip:'Slow right down, breathe',sec:cool-60+(main-n*(run+walk)),k:'cool'});o.push({n:'Calf and hamstring stretch',tip:'Hold a wall or a fence',sec:60,k:'cool'});return o}
 function buildSpare(){
   let A=SP.areas.filter(a=>a!=='surprise');
-  if(!A.length)A=shuffle(['arms','back','legs','belly','cardio','balance']).slice(0,2);
-  const T=SP.T*60,med=A.includes('meditation'),phys=A.filter(a=>a!=='meditation'),seq=[];
+  if(!A.length)A=shuffle(SURPRISE).slice(0,2);
   SP.title=A.map(a=>AREAS.find(x=>x[0]===a)[1]).join(' & ')+' · '+SP.T+' min';
-  if(!phys.length){SP.seq=medSeq(T);return}
-  WARM.forEach(x=>seq.push({n:x[0],tip:x[1],sec:30,k:'warm'}));
-  const medSec=med?300:0,coolSec=med?0:120,main=T-180-medSec-coolSec,slots=Math.floor(main/60);
-  const lists=phys.map(a=>shuffle(LIB[a])),pick=[];
-  for(let r=0;pick.length<6&&r<8;r++)lists.forEach(l=>{if(l[r]&&pick.length<6)pick.push(l[r])});
-  for(let s=0;s<slots;s++){const x=pick[s%pick.length],nx=pick[(s+1)%pick.length];
-    seq.push({n:x[0],tip:x[1],sec:40,k:'work'});seq.push({n:'Rest',tip:s<slots-1?'Next: '+nx[0]:'Nearly there',sec:20,k:'rest'})}
-  const spare=main-slots*60;if(spare>0&&seq.length)seq[seq.length-1].sec+=spare;
-  if(med)medSeq(medSec).forEach(x=>seq.push(x));else COOL.forEach(x=>seq.push({n:x[0],tip:x[1],sec:30,k:'cool'}));
-  SP.seq=seq}
-let AC=null;
+  const T=SP.T*60,has=a=>A.includes(a),med=has('meditation'),medSec=med&&A.length>1?300:0,phys=A.filter(a=>LIB[a]),seq=[];
+  const WARMS=WARM.concat(WARM_MORE),COOLS=COOL.concat(COOL_MORE);
+  const end=()=>{if(medSec)medSeq(medSec).forEach(x=>seq.push(x));SP.seq=seq};
+  if(A.length===1&&med){SP.seq=medSeq(T);return}
+  if(has('running')){runSeq(T-medSec).forEach(x=>seq.push(x));return end()}
+  if(!phys.length){/* warm-up and/or cool-down on their own */
+    const wu=has('warmup'),cd=has('cooldown'),rest=T-medSec,a=wu&&cd?Math.round(rest/2/30)*30:wu?rest:0;
+    if(wu)fill(WARMS,a,45,'warm').forEach(x=>seq.push(x));if(cd)fill(COOLS,rest-a,45,'cool').forEach(x=>seq.push(x));return end()}
+  const warmSec=has('warmup')?300:180,coolSec=has('cooldown')?300:med?0:120,main=T-warmSec-coolSec-medSec;
+  fill(WARMS,warmSec,30,'warm').forEach(x=>seq.push(x));
+  /* rounds: k moves of 40 s on / 20 s rest, 1 minute rest between rounds; pick the k and rounds that fill the time best */
+  const lists=phys.map(a=>shuffle(LIB[a])),pool=lists.reduce((s,l)=>s+l.length,0);let best=null;
+  for(let k=4;k<=Math.min(8,pool);k++)for(let R=2;R<=5;R++){const len=R*(k*60-20)+(R-1)*60,left=main-len;if(left<0)continue;const sc=left+Math.abs(k-6)*15;if(!best||sc<best.sc)best={k,R,left,sc}}
+  if(!best)best={k:4,R:1,left:Math.max(0,main-220)};
+  const pick=[];for(let r=0;pick.length<best.k&&r<10;r++)lists.forEach(l=>{if(l[r]&&pick.length<best.k)pick.push(l[r])});
+  for(let r=0;r<best.R;r++){pick.forEach((x,j)=>{seq.push({n:x[0],tip:x[1],sec:40,k:'work'});if(j<pick.length-1)seq.push({n:'Rest',tip:'Next: '+pick[j+1][0],sec:20,k:'rest'})});
+    if(r<best.R-1)seq.push({n:'Round rest',tip:'Round '+(r+2)+' of '+best.R+' next, starting with '+pick[0][0]+'. Sip some water',sec:60,k:'round'})}
+  const cl=coolSec+best.left;if(cl>0)fill(COOLS,cl,30,'cool').forEach(x=>seq.push(x));else if(best.left&&seq.length)seq[seq.length-1].sec+=best.left;
+  end()}
+let AC=null;function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}}
 function beep(f,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15))}catch(e){}}
 async function wake(on){try{if(on&&navigator.wakeLock&&!SP.wl)SP.wl=await navigator.wakeLock.request('screen');if(!on&&SP.wl){SP.wl.release();SP.wl=null}}catch(e){}}
 function spStop(){clearInterval(SP.h);SP.on=false;wake(false)}
 function spTick(){SP.left--;
-  if(SP.left>0&&SP.left<=3&&SP.seq[SP.i].k!=='med')beep(660);
-  if(SP.left<=0){SP.i++;if(SP.i>=SP.seq.length){spStop();beep(880,.4);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else{SP.left=SP.seq[SP.i].sec;beep(SP.seq[SP.i].k==='rest'?520:880,.25);try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
+  if(SP.left>0&&SP.left<=5&&SP.seq[SP.i].k!=='med')beep(660,.12);
+  if(SP.left<=0){SP.i++;if(SP.i>=SP.seq.length){spStop();beep(880,.4);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else{SP.left=SP.seq[SP.i].sec;beep(['rest','walk','round'].includes(SP.seq[SP.i].k)?520:880,.35);try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}}
   renderSpare()}
 const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
 function renderSpare(){const el=$('sparec');if(!el)return;
@@ -560,7 +583,7 @@ function renderSpare(){const el=$('sparec');if(!el)return;
     '<div class="sph">How long</div><div class="exk" role="group" aria-label="Length">'+[20,25,30].map(t=>'<button data-spt="'+t+'" aria-pressed="'+(SP.T===t)+'">'+t+' min</button>').join('')+'</div>'+
     '<div class="btns" style="justify-content:flex-start"><button class="btn" data-spgo="1">Build my workout</button></div>';return}
   const sq=SP.seq,done=SP.i>=sq.length,cur=sq[Math.min(SP.i,sq.length-1)],tot=sq.reduce((a,x)=>a+x.sec,0),gone=sq.slice(0,SP.i).reduce((a,x)=>a+x.sec,0)+(done?0:cur.sec-SP.left);
-  const label={warm:'Warm-up',work:'Go',rest:'Rest',cool:'Cool-down',med:'Meditation'}[cur.k];
+  const label={warm:'Warm-up',work:'Go',rest:'Rest',cool:'Cool-down',med:'Meditation',round:'Round rest',run:'Run',walk:'Walk'}[cur.k];
   const rows=[];sq.forEach((x,j)=>{if(x.k==='rest')return;const last=rows[rows.length-1];if(last&&last.n===x.n&&last.k===x.k){last.sec+=x.sec;last.to=j}else rows.push({n:x.n,k:x.k,sec:x.sec,from:j,to:j})});
   el.innerHTML='<div class="h"><h2>'+esc(SP.title)+'</h2><span>'+mmss(Math.max(0,tot-gone))+' left</span></div>'+
   (done?'<div class="timer"><div class="ex" style="font-size:24px">All done, well done</div><div class="nx">'+(SP.logged?'Logged in Extra exercise on today’s page.':'Log it so it counts for today.')+'</div></div><div class="btns">'+(SP.logged?'':'<button class="btn" data-splog="1">Log it</button>')+'<button class="btn alt" data-spnew="1">New workout</button></div>':
@@ -574,7 +597,7 @@ $('sparec').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(d.spt){SP.T=Number(d.spt);renderSpare();return}
   if(d.spgo||d.spshuffle){buildSpare();SP.i=0;SP.left=SP.seq[0].sec;SP.logged=false;renderSpare();return}
   if(d.spnew){spStop();SP.seq=null;renderSpare();return}
-  if(d.sprun){if(SP.on)spStop();else{beep(880,.05);SP.on=true;clearInterval(SP.h);SP.h=setInterval(spTick,1000);wake(true)}renderSpare();return}
+  if(d.sprun){if(SP.on)spStop();else{unlockAudio();beep(880,.05);SP.on=true;clearInterval(SP.h);SP.h=setInterval(spTick,1000);wake(true)}renderSpare();return}
   if(d.spskip){SP.left=1;spTick();return}
   if(d.splog){const i=clamp(idxOf(new Date()),0,DAYS-1),L=exList(i,S.who).concat([{k:'Spare time: '+SP.title.split(' · ')[0],m:SP.T,s:0,at:Date.now()}]);SP.logged=true;setDay(i,S.who,{ex:L});toast('Logged for '+NAMES[S.who]);return}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SP.on)wake(true)});
@@ -591,13 +614,16 @@ const TM={on:false,i:0,rest:false,left:45,h:null};
 function rounds(){return week(clamp(idxOf(new Date()),0,DAYS-1))>=5?4:3}
 function renderTimer(){const R=rounds(),tot=MOVES.length*R,mv=TM.i%MOVES.length;
   $('tmrounds').textContent='Round '+Math.min(R,Math.floor(TM.i/MOVES.length)+1)+' of '+R;
-  $('tmt').textContent='0:'+pad(TM.left);
-  $('tmex').textContent=TM.i>=tot?'All done, well done':TM.rest?'Rest':MOVES[mv];
-  $('tmnx').textContent=TM.i>=tot?'':TM.rest?'Next: '+MOVES[(TM.i)%MOVES.length]:'45 seconds on, 15 seconds rest';
+  $('tmt').textContent=mmss(TM.left);
+  const rr=TM.rest&&TM.i%MOVES.length===0;
+  $('tmex').textContent=TM.i>=tot?'All done, well done':rr?'Round rest':TM.rest?'Rest':MOVES[mv];
+  $('tmnx').textContent=TM.i>=tot?'':rr?'Round '+(TM.i/MOVES.length+1)+' of '+R+' next, starting with '+MOVES[0]+'. Sip some water':TM.rest?'Next: '+MOVES[(TM.i)%MOVES.length]:'45 seconds on, 15 seconds rest, 1 minute between rounds';
   $('tmgo').textContent=TM.on?'Pause':'Start';
   $('tmmoves').innerHTML=MOVES.map((m,j)=>'<div class="'+(j===mv&&!TM.rest&&TM.i<tot?'on':'')+'">'+m+'</div>').join('')}
-function tick(){TM.left--;if(TM.left<0){if(TM.rest){TM.rest=false;TM.left=45}else{TM.i++;if(TM.i>=MOVES.length*rounds()){clearInterval(TM.h);TM.on=false;TM.left=0}else{TM.rest=true;TM.left=15}}}renderTimer()}
-$('tmgo').onclick=()=>{if(TM.i>=MOVES.length*rounds())return;TM.on=!TM.on;clearInterval(TM.h);if(TM.on)TM.h=setInterval(tick,1000);renderTimer()};
+function tick(){TM.left--;
+  if(TM.left>0&&TM.left<=5)beep(660,.12);
+  if(TM.left<=0){if(TM.rest){TM.rest=false;TM.left=45;beep(880,.35)}else{TM.i++;if(TM.i>=MOVES.length*rounds()){clearInterval(TM.h);TM.on=false;TM.left=0;beep(880,.4);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else{TM.rest=true;TM.left=TM.i%MOVES.length===0?60:15;beep(520,.35)}}}renderTimer()}
+$('tmgo').onclick=()=>{if(TM.i>=MOVES.length*rounds())return;unlockAudio();TM.on=!TM.on;clearInterval(TM.h);if(TM.on)TM.h=setInterval(tick,1000);renderTimer()};
 $('tmreset').onclick=()=>{clearInterval(TM.h);Object.assign(TM,{on:false,i:0,rest:false,left:45});renderTimer()};
 
 function renderProgress(){
