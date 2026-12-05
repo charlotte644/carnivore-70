@@ -209,6 +209,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ox2)}
   <section class="card"><div class="hero"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="ringfg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div><div><span class="num" id="ringn">0/0</span><small>done today</small></div></div></div>
   <div class="stats" id="tstats"></div></div></section>
   <div id="tbreak"></div>
+  <div id="tsam"></div>
   <section class="card" id="wic" hidden></section>
   <section class="card"><div class="h"><h2>Today’s plan</h2><span id="twho"></span></div><div id="ttasks"></div></section>
   <button class="spbig" id="gospare"><b>Spare time?</b><span>Get a 20–30 minute workout for the areas you pick</span></button>
@@ -333,7 +334,15 @@ function sync(t,cls){const e=$('sync');if(e){e.textContent=t;e.className='sync '
 
 /* ---- saving: a Google Sheet behind a small web app (address in config.js) ---- */
 const CFG=window.C70_CONFIG||{},URL_=CFG.SCRIPT_URL||'';
-let KEY='',ME=null,REV=-1,pending=0,wseq=0,bad=false;
+let KEY='',ME=null,REV=-1,pending=0,wseq=0,bad=false,SAM=null,samAt=0;
+/* Sam's day, read from the family calendar (refreshed every 10 minutes at most) */
+async function pullSam(){if(!live()||Date.now()-samAt<6e5)return;samAt=Date.now();try{SAM=await api('sam');try{localStorage.setItem('c70sam',JSON.stringify(SAM))}catch(e){}if(S.tab==='today')renderSam()}catch(e){samAt=0}}
+try{SAM=JSON.parse(localStorage.getItem('c70sam')||'null')}catch(e){}
+function renderSam(){const el=$('tsam');if(!el)return;const L=SAM&&SAM[key(dayDate(S.day))];if(!L){el.innerHTML='';return}
+  const hm=c=>c.start?' · '+c.start+(c.end?'–'+c.end:''):'';
+  const ours=L.filter(c=>c.atOurs).map(c=>c.name);
+  el.innerHTML='<div class="note card" style="border:0"><b>🧒 Sam today</b>'+(L.length?L.map(c=>'With '+esc(c.name)+hm(c)+(c.overnight?' · overnight':'')).join('<br>'):'At home with you')+
+    (ours.length?'<br>'+esc(ours.join(' and '))+(ours.length>1?' are':' is')+' staying over at ours':'')+'</div>'}
 try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){KEY=m[1];localStorage.setItem('c70key',KEY)}else KEY=localStorage.getItem('c70key')||''}catch(e){}
 const live=()=>!!(URL_&&KEY&&!bad);
 async function api(fn,...args){const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:[KEY,...args]})});const j=await r.json();if(!j.ok){const e=new Error(j.error||'Something went wrong');e.app=1;throw e}return j.data}
@@ -351,7 +360,7 @@ async function pull(){if(!live()||pending||pulling)return;pulling=true;const seq
   try{const r=await api('getAll',REV);
     if(!ME){ME=r.me;try{if(!localStorage.getItem('c70who')){S.who=ME;render()}}catch(e){}}
     if(r.docs&&seq===wseq&&!pending){REV=r.rev;applyDocs(r.docs);const a=document.activeElement;if(!(a&&['stin','bfw','bft','exm','exs','exn','wk','sc','st','wi_c','wi_t','gin'].includes(a.id)))render()}
-    if(!pending)sync('Synced','on')}
+    if(!pending)sync('Synced','on');pullSam()}
   catch(e){if(e.app&&/link/i.test(e.message))linkProblem(e.message);else sync('Offline, will retry','off')}
   finally{pulling=false}}
 
@@ -432,7 +441,7 @@ function renderToday(){
   $('tstats').innerHTML='<div><b>'+nf(goal)+'</b> steps '+(mine?'committed':'goal')+'</div><div><b>'+P.m+' g</b> mince · <b>'+P.ch+' g</b> chicken</div>'+(c?'<div>Target <b>'+kg(c.end)+' kg</b> by 14 Feb</div>':'<div style="color:var(--mute)">Add your starting weights in Progress</div>');
   $('twho').textContent=NAMES[p];
   $('tbreak').innerHTML=isBreak(i)?'<div class="note card" style="border:0"><b>Planned break, enjoy it</b>Eat what you like today. You’re back on plan on Boxing Day. A family walk still counts towards steps.</div>':(key(d)==='2026-12-26'?'<div class="note card" style="border:0"><b>Back on plan</b>Expect the scales to show 1 to 2 kg more after the break. It’s mostly water and comes off within the week.</div>':'<div class="dnote">'+DAYNOTE[wd(i)]+'</div>');
-  renderFast();renderWater();renderEx();renderWic();
+  renderSam();renderFast();renderWater();renderEx();renderWic();
   $('ttasks').innerHTML=T.map(t=>{
     if(t.kind==='steps')return '<div class="task"><div class="tick" style="border-color:'+(steps>=goal?'var(--good)':'var(--line)')+';color:var(--good)">'+(steps>=goal?CHECK.replace('<svg','<svg style="opacity:1"'):'')+'</div><div><div class="k">Steps · dog and buggy walks count</div><div class="n">'+nf(steps)+' of '+nf(goal)+'</div><div class="meter"><i style="width:'+clamp(steps/goal*100,0,100)+'%"></i></div>'+(extra?'<div class="p">Includes '+nf(extra)+' from extra exercise</div>':'<div class="p">Type your phone’s step count</div>')+'</div><div class="steps"><input id="stin" type="number" inputmode="numeric" placeholder="0" value="'+(phone||'')+'" aria-label="Steps from your phone"></div></div>';
     const on=!!st[t.id];
