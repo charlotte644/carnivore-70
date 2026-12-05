@@ -198,9 +198,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ox2)}
 <header class="top">
   <div class="bar"><div><div class="brand">Carnivore <span>70</span></div><div id="sync" class="sync">Connecting…</div></div>
   <div class="seg" role="group" aria-label="Whose plan"><button id="pc" aria-pressed="true">Charlotte</button><button id="pt" aria-pressed="false">Tom</button></div></div>
-  <div class="count"><div><h1 id="cnt">Starts Monday</h1><small id="cntsub">5 December to 14 February</small></div></div>
-  <div class="track" aria-hidden="true"><i id="trk" style="width:0%"></i><b style="left:26.4%"></b></div>
-  <div class="tl"><span>5 Dec</span><span>Xmas break</span><span>14 Feb</span></div>
+  <div class="count"><div><h1 id="cnt">Starts Sunday</h1><small id="cntsub">6 December to 14 February</small></div></div>
+  <div class="track" aria-hidden="true"><i id="trk" style="width:0%"></i><b style="left:25.4%"></b></div>
+  <div class="tl"><span>6 Dec</span><span>Xmas break</span><span>14 Feb</span></div>
 </header>
 
 <main id="v-today" class="view">
@@ -265,6 +265,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ox2)}
 </main>
 
 <main id="v-shop" class="view" hidden>
+  <section class="card" id="prepc"></section>
   <section class="card"><div class="h"><h2>Fortnight shop</h2><span>Both of you, 14 days</span></div><div id="slist"></div>
   <div class="btns" style="justify-content:flex-start"><button class="btn alt" id="sclear">Untick all</button></div></section>
   <p style="color:var(--mute);font-size:13px;margin:0 4px">Amounts follow your targets, so they change if either of you moves the slider. Your original list: 6 kg mince, 5.4 kg chicken, 96 eggs, 2 packs bacon, 2 packs butter.</p>
@@ -280,7 +281,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ox2)}
 <div class="toast" id="toast" role="status"></div>
 <script>
 {
-const START=new Date(2026,11,5), DAYS=72, BREAK=['2026-12-24','2026-12-25'];
+const START=new Date(2026,11,6), DAYS=71, BREAK=['2026-12-24','2026-12-25'];
 const NAMES={c:'Charlotte',t:'Tom'};
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DLONG=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -375,7 +376,7 @@ function mealText(meal,p){const P=por(p),i=p==='c'?0:1,a=[];
   return a.join(' · ')}
 const isBreak=i=>BREAK.includes(key(dayDate(i)));
 const wd=i=>(dayDate(i).getDay()+6)%7;
-const blk=i=>Math.floor((i+5)/7);
+const OFF=(START.getDay()+6)%7, blk=i=>Math.floor((i+OFF)/7);
 const week=i=>Math.max(1,blk(i));
 const menuOf=i=>blk(i)===0?0:(blk(i)-1)%2;
 function baseSteps(w){return w<=2?7000:w<=4?8000:w<=6?9000:10000}
@@ -412,7 +413,7 @@ function setDay(i,p,patch){const k=key(dayDate(i));const d=JSON.parse(JSON.strin
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function renderTop(){
   const now=new Date(),i=idxOf(now);
-  if(i<0){$('cnt').textContent='Starts in '+(-i)+(i===-1?' day':' days');$('cntsub').textContent='Saturday 5 December to Sunday 14 February'}
+  if(i<0){$('cnt').textContent='Starts in '+(-i)+(i===-1?' day':' days');$('cntsub').textContent='Sunday 6 December to Sunday 14 February'}
   else if(i<DAYS){$('cnt').textContent='Day '+(i+1)+' of '+DAYS;$('cntsub').textContent=(DAYS-i-1)+' days to 14 February'}
   else{$('cnt').textContent='You made it';$('cntsub').textContent=DAYS+' days complete'}
   $('trk').style.width=clamp((i+1)/DAYS*100,0,100)+'%';
@@ -435,7 +436,7 @@ function renderToday(){
     if(t.kind==='steps')return '<div class="task"><div class="tick" style="border-color:'+(steps>=goal?'var(--good)':'var(--line)')+';color:var(--good)">'+(steps>=goal?CHECK.replace('<svg','<svg style="opacity:1"'):'')+'</div><div><div class="k">Steps · dog and buggy walks count</div><div class="n">'+nf(steps)+' of '+nf(goal)+'</div><div class="meter"><i style="width:'+clamp(steps/goal*100,0,100)+'%"></i></div>'+(extra?'<div class="p">Includes '+nf(extra)+' from extra exercise</div>':'<div class="p">Type your phone’s step count</div>')+'</div><div class="steps"><input id="stin" type="number" inputmode="numeric" placeholder="0" value="'+(phone||'')+'" aria-label="Steps from your phone"></div></div>';
     const on=!!st[t.id];
     if(t.kind==='meal'&&sk)return '<div class="task" style="opacity:.7"><div class="tick" aria-hidden="true"></div><div><div class="k">'+t.m.k+' · skipped</div><div class="n">'+t.m.n+'</div><div class="p">You broke your fast at '+clock(sk.t)+', so skip this meal. Next meal '+whenLabel(nextMealAfter(sk.t))+'.</div></div><span></span></div>';
-    if(t.kind==='meal')return '<div class="task"><button class="tick" data-tk="'+t.id+'" aria-pressed="'+on+'" aria-label="Mark '+t.m.k+' eaten">'+CHECK+'</button><div><div class="k">'+t.m.k+(isBreak(i)?'':' · 18:00')+'</div><div class="n">'+t.m.n+'</div>'+(t.m.side?'<div class="p">'+t.m.side+'</div>':'')+'<div class="p"><b>'+mealText(t.m,p)+'</b></div></div><span></span></div>';
+    if(t.kind==='meal')return '<div class="task"><button class="tick" data-tk="'+t.id+'" aria-pressed="'+on+'" aria-label="Mark '+t.m.k+' eaten">'+CHECK+'</button><div><div class="k">'+t.m.k+(isBreak(i)?'':' · 18:00')+'</div><div class="n">'+t.m.n+'</div>'+(t.m.side?'<div class="p">'+t.m.side+'</div>':'')+'<div class="p"><b>'+mealText(t.m,p)+'</b></div>'+(isBreak(i)?'':'<div class="p">'+(isFresh(i)?'🥩 '+FRESH[i]:'🧊 This morning: move the '+fmtD(d)+' freezer bag to the fridge')+'</div>')+'</div><span></span></div>';
     return '<div class="task"><button class="tick" data-tk="'+t.id+'" aria-pressed="'+on+'" aria-label="Mark '+t.n+' done">'+CHECK+'</button><div><div class="k">'+(t.opt?'Optional':'Workout')+'</div><div class="n">'+t.n+'</div><div class="p">'+t.p+'</div></div><span></span></div>'}).join('');
 }
 /* extra exercise */
@@ -580,7 +581,7 @@ function renderMove(){
   const p=S.who,now=week(clamp(idxOf(new Date()),0,DAYS-1)),add=por(p).add,s=myCommit(p);
   renderSpare();renderStepc();
   $('mvwho').textContent=NAMES[p];
-  const ph=[[1,2,'5–20 Dec','2 × 20 min strength, boxercise'],[3,4,'21 Dec–3 Jan','2 × 25 min strength, boxercise'],[5,6,'4–17 Jan','2 × 30 min strength, boxercise, optional runs'],[7,10,'18 Jan–14 Feb','3 × 30 min strength, boxercise, optional runs']];
+  const ph=[[1,2,'6–20 Dec','2 × 20 min strength, boxercise'],[3,4,'21 Dec–3 Jan','2 × 25 min strength, boxercise'],[5,6,'4–17 Jan','2 × 30 min strength, boxercise, optional runs'],[7,10,'18 Jan–14 Feb','3 × 30 min strength, boxercise, optional runs']];
   $('phases').innerHTML=ph.map(x=>'<div class="phase'+(now>=x[0]&&now<=x[1]?' now':'')+'"><div class="wkn">Wk '+x[0]+'–'+x[1]+'</div><div><b>'+x[2]+'</b><div style="font-size:14px;color:var(--mute)">'+x[3]+'</div></div><div class="num">'+nf(clamp(baseSteps(x[0])+add,5000,16000))+'</div></div>').join('');
   $('mvnote').textContent=s?'Steps on the right are the plan’s suggestion. Your own commitment above is what counts.':add?('Suggested steps are '+(add>0?'+':'')+nf(add)+' a day to match '+NAMES[p]+'’s target.'):'Suggested daily steps on the right.';
   renderTimer()}
@@ -643,7 +644,7 @@ function drawChart(){
   const x=i=>L+(W-L-R)*clamp(i,0,DAYS-1)/(DAYS-1),y=v=>T+(H-T-Bm)*(hi-v)/(hi-lo);
   let g='';const step=Math.max(1,Math.ceil((hi-lo)/4));
   for(let v=hi;v>=lo;v-=step)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  [[0,'5 Dec'],[28,'2 Jan'],[DAYS-1,'14 Feb']].forEach(([i,t],n)=>g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="'+(n===0?'start':n===2?'end':'middle')+'">'+t+'</text>');
+  [[0,'6 Dec'],[27,'2 Jan'],[DAYS-1,'14 Feb']].forEach(([i,t],n)=>g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="'+(n===0?'start':n===2?'end':'middle')+'">'+t+'</text>');
   const col=['var(--ox2)','var(--yolk)'];
   cs.forEach((c)=>{if(!c)return;const path=[0,7,DAYS-1].map(i=>[i,i===0?c.W:i===7?c.W-c.water:c.end]);g+='<polyline fill="none" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="1.5" points="'+path.map(q=>x(q[0])+','+y(q[1])).join(' ')+'"/>'});
   pts.forEach((a,j)=>{if(!a.length)return;g+='<polyline fill="none" stroke="'+col[j]+'" stroke-width="3" stroke-linejoin="round" points="'+a.map(q=>x(q[0])+','+y(q[1])).join(' ')+'"/>'+a.map(q=>'<circle cx="'+x(q[0])+'" cy="'+y(q[1])+'" r="4" fill="'+col[j]+'"/>').join('')});
@@ -653,7 +654,24 @@ function shopTotals(){const t={m:0,ch:0,e:0,r:0,bu:0};
   ['c','t'].forEach(p=>{const P=por(p),i=p==='c'?0:1;MENU.forEach(wk=>wk.forEach(day=>day.forEach(m=>{
     if(m.e)t.e+=m.e[i]===3?P.e:P.e+1;if(m.r)t.r+=m.r;if(m.mi)t.m+=P.m;if(m.ch)t.ch+=P.ch;if(m.xe)t.e+=m.xe[i];t.bu+=10})))});
   t.e+=4;return t}
-function renderShop(){const t=shopTotals();
+/* ---- freezer bags: one bag of meat per day, taken out each morning to defrost in the fridge ---- */
+const FRESH={0:'Cook from the fridge: mince and chicken with the 7 Dec use-by',1:'Cook from the fridge: use up the 7 Dec mince and chicken'};
+function bagOf(i){const m=menuFor(i)[0],c=por('c'),t=por('t');
+  return {m:(m.mi?c.m+t.m:0),ch:(m.ch?c.ch+t.ch:0),r:(m.r||0)*2,cm:c.m,cc:c.ch,tm:t.m,tc:t.ch,pr:m.r||0}}
+function fortnight(){const f=Math.max(0,Math.floor(idxOf(new Date())/14)),a=[];for(let i=f*14;i<Math.min(DAYS,f*14+14);i++)if(!isBreak(i))a.push(i);return {f,days:a}}
+const isFresh=i=>FRESH[i]!==undefined;
+function renderPrep(){const F=fortnight(),bags=F.days.filter(i=>!isFresh(i)),tot={m:0,ch:0,r:0};bags.forEach(i=>{const b=bagOf(i);tot.m+=b.m;tot.ch+=b.ch;tot.r+=b.r});
+  const row=i=>{const d=dayDate(i),b=bagOf(i),k='bag-'+key(d),on=!!S.shop[k],fr=isFresh(i);
+    return '<div class="shop'+(on?' done':'')+'">'+(fr?'<div class="tick" aria-hidden="true" style="border-style:dashed"></div>':'<button class="tick" data-sh="'+k+'" aria-pressed="'+on+'" aria-label="Bagged '+fmtD(d)+'">'+CHECK+'</button>')+
+    '<div class="n"><b>'+fmtD(d)+'</b>'+(fr?'<small>'+FRESH[i]+'</small>':'')+'<small>Charlotte '+b.cm+' g mince, '+b.cc+' g chicken'+(b.pr?', '+b.pr+' rashers':'')+' · Tom '+b.tm+' g mince, '+b.tc+' g chicken'+(b.pr?', '+b.pr+' rashers':'')+'</small></div>'+
+    '<div class="num" style="font-size:15px;line-height:1.3">'+b.m+' g mince<br>'+b.ch+' g chicken'+(b.r?'<br>'+b.r+' rashers':'')+'</div></div>'};
+  $('prepc').innerHTML='<div class="h"><h2>Freezer bags</h2><span>One bag a day, both of you</span></div>'+
+  '<div style="font-size:15px">Weigh each day’s meat raw into one freezer bag, press it flat, write the date on it and freeze. Each morning move that day’s bag from the freezer <b>to the fridge</b> (not the worktop) and it’s ready by 18:00. Eggs and butter stay in the fridge.</div>'+
+  (F.f===0?'<div class="note" style="margin-top:12px"><b>This week’s use-by dates</b>Mince (both packs) 7 Dec · chicken half 7 Dec, half 12 Dec · bacon half 10 Dec, half 22 Dec. Sunday and Monday cook from the fridge. Bag and freeze the rest today: use the 7 Dec mince and chicken first, and the 10 Dec bacon in the earliest bags.</div>':'')+
+  '<div style="margin-top:12px">'+F.days.map(row).join('')+'</div>'+
+  '<div class="adj" style="margin-top:12px">'+bags.length+' bags: <b>'+(tot.m/1000).toFixed(2)+' kg</b> mince, <b>'+(tot.ch/1000).toFixed(2)+' kg</b> chicken, <b>'+tot.r+'</b> rashers. Anything left over makes extra bags for the next fortnight. Bags are weighed at today’s portions, so if you change your target later, the next fortnight’s bags will change, not these.</div>'+
+  '<div class="note" style="margin-top:10px"><b>Eggs</b>Fine in the fridge for the fortnight. Boil a dozen on Sunday if you like; they keep a week in their shells.</div>'}
+function renderShop(){const t=shopTotals();renderPrep();
   const items=[['mince','Beef mince',(t.m/1000).toFixed(2)+' kg','Original list 6 kg'],['chicken','Chicken',(t.ch/1000).toFixed(2)+' kg','Original box 5.4 kg'],['eggs','Eggs',t.e+'',Math.ceil(t.e/24)+' trays of 24'],['bacon','Bacon',t.r+' rashers','About 30 a pack'],['butter','Butter',nf(t.bu)+' g',Math.ceil(t.bu/500)+' × 500 g packs'],['salt','Salt','1 tub','Use generously'],['drinks','Tea and coffee','—','Drink black']];
   $('slist').innerHTML=items.map(([id,n,a,s])=>{const on=!!S.shop[id];return '<div class="shop'+(on?' done':'')+'"><button class="tick" data-sh="'+id+'" aria-pressed="'+on+'" aria-label="Got '+n+'">'+CHECK+'</button><div class="n"><b>'+n+'</b><small>'+s+'</small></div><div class="num">'+a+'</div></div>'}).join('')}
 function render(){renderTop();
@@ -707,7 +725,7 @@ $('wsave').onclick=()=>{const k=$('wd').value,v=Number($('wk').value);if(!k||!v|
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del,d=Object.assign({},S.wi[k]);delete d[S.who];
   if(Object.keys(d).length)S.wi[k]=d;else delete S.wi[k];write('weighins/'+k,{[S.who]:null},true);render()});
 $('slist').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;S.shop=Object.assign({},S.shop,{[b.dataset.sh]:!S.shop[b.dataset.sh]});write('plan/shop',S.shop);render()});
-$('sclear').onclick=()=>{S.shop={};write('plan/shop',S.shop);render()};
+$('sclear').onclick=()=>{const o={};Object.keys(S.shop).forEach(k=>{if(k.startsWith('bag-'))o[k]=S.shop[k]});S.shop=o;write('plan/shop',S.shop);render()};
 
 /* boot */
 loadLocal();
