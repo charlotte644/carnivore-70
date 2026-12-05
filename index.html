@@ -405,7 +405,7 @@ function work(i){const w=week(i),d=wd(i),o=[];if(isBreak(i))return o;
   if(d===3)o.push({id:'x',n:'Boxercise, 30 min',p:'Evening class or home session'});
   if(w>=5&&(d===1||d===4||d===6))o.push({id:'r',n:'Couch to 5K run',p:d===6?'Optional, buggy run or nap-time swap':'Optional, straight after work',opt:1});
   return o}
-const DAYNOTE=['Child-free from this morning. Train together tonight.','Child-free day, he arrives tonight. Fit a walk into your lunch break.','He’s with you today. Buggy and Nixon walks count towards steps.','Nana’s here with Sam today. Boxercise tonight.','Child-free day, he arrives tonight. Get your steps in before he arrives.','Family day. Take turns training at nap time.','Family day. Long walk with the buggy and Nixon.'];
+const DAYNOTE=['Child-free from this morning. Train together tonight.','Child-free day, he arrives tonight. Fit a walk into your lunch break.','He’s with you today. Buggy and Nixon walks count towards steps.','Nana’s here with Sam today. Boxercise tonight.','Nana’s here with Sam today. Get your steps in before tea.','Family day. Take turns training at nap time.','Family day. Long walk with the buggy and Nixon.'];
 /* fasting */
 const pad2=pad;
 const dur=m=>Math.floor(m/60)+'h '+pad2(m%60)+'m';
