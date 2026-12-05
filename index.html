@@ -613,8 +613,12 @@ function renderProgress(){
     '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>Gentler '+kg(c.min)+' kg</span><span>Fastest safe '+kg(c.max)+' kg</span></div></div>'+
     '<div class="adj">'+(c.capped?'<span class="warn">Capped at the fastest safe pace. </span>':'')+'About '+kg(c.r)+' kg a week after the first week ('+d.toFixed(1)+'% of body weight), plus about '+kg(c.water)+' kg of water weight in week one. '+
     'Plan adjusted: portions <b>'+Math.round(c.scale*100)+'%</b> of standard'+(myCommit(p)?'.':', suggested steps <b>'+(c.stepAdd>=0?'+':'')+nf(c.stepAdd)+'</b> a day.')+
-    (custom?' <button id="treset" class="btn alt" style="min-height:40px;margin-top:8px">Reset to realistic ('+kg(c.def)+' kg)</button>':'')+'</div>';
+    (custom?' <button id="treset" class="btn alt" style="min-height:40px;margin-top:8px">Reset to realistic ('+kg(c.def)+' kg)</button>':'')+'</div>'+goalHtml(p,c);
     $('tsl').oninput=e=>{$('tslv').textContent=kg(Number(e.target.value))};
+    $('gsave').onclick=()=>{const g=Math.round(Number($('gin').value)*100)/100;
+      if(!g){const o=Object.assign({},S.prof[p]);delete o.goal;S.prof[p]=o;write('plan/profile',{[p]:o},true);render();toast('Goal removed');return}
+      if(g<35||g>=c.W){toast('Goal must be below the starting weight');return}
+      S.prof[p]=Object.assign({},S.prof[p],{goal:g,target:Math.round((c.W-g)*100)/100});write('plan/profile',{[p]:S.prof[p]},true);render();toast('Goal saved, meals recalibrated')};
     $('tsl').onchange=e=>{S.prof[p]=Object.assign({},S.prof[p],{target:Number(e.target.value)});write('plan/profile',{[p]:S.prof[p]},true);render();toast('Meals recalibrated')};
     if($('treset'))$('treset').onclick=()=>{const o=Object.assign({},S.prof[p]);delete o.target;S.prof[p]=o;write('plan/profile',{[p]:o},true);render();toast('Back to the realistic target')};
   }
@@ -623,6 +627,12 @@ function renderProgress(){
   const ks=Object.keys(S.wi).filter(k=>S.wi[k]&&Number(S.wi[k][p])).sort().reverse();
   $('wlist').innerHTML=ks.length?ks.map(k=>{const v=Number(S.wi[k][p]),ch=c?v-c.W:0;return '<div><span>'+fmtD(parseKey(k))+'</span><b class="num">'+kg(v)+' kg</b><span style="color:'+(ch<=0?'var(--good)':'var(--mute)')+';font-size:14px;white-space:nowrap">'+(c?(ch<=0?'−':'+')+kg(Math.abs(ch)):'')+'</span><button data-del="'+k+'" aria-label="Delete weigh-in">×</button></div>'}).join(''):'<div class="empty">No weigh-ins yet for '+NAMES[p]+'. Weigh in every Monday morning.</div>';
   drawChart()}
+/* long-term goal: if it's beyond 14 Feb, carry on at the fastest safe pace (1% of body weight a week) to find the date */
+function goalHtml(p,c){const g=Number(S.prof[p].goal);let msg='';
+  if(g){if(c.end<=g+.05)msg='You reach your goal of <b>'+kg(g)+' kg</b> by 14 February.';
+    else{const wks=(c.end-g)/(.01*c.W),d=new Date(2027,1,14+Math.ceil(wks*7));
+      msg='Goal <b>'+kg(g)+' kg</b> ('+stone(g)+'). 14 February gets you to '+kg(c.end)+' kg at the fastest safe pace; keep going at about '+kg(.01*c.W)+' kg a week and you reach '+kg(g)+' kg around <b>'+d.getDate()+' '+MON[d.getMonth()]+'</b>.'}}
+  return '<div class="adj" style="margin-top:10px">'+(msg||'Set a goal weight to see when you’ll reach it.')+'<div class="logf" style="grid-template-columns:minmax(0,1fr) auto;margin-top:8px"><div class="fld"><label for="gin">Goal weight (kg)</label><input id="gin" type="number" inputmode="decimal" step="0.1" value="'+(g||'')+'"></div><button class="btn" id="gsave">Save goal</button></div></div>'}
 function drawChart(){
   const s=$('chsvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const L=36,R=12,T=10,Bm=24,cs=[cal('c'),cal('t')];
