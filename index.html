@@ -154,17 +154,11 @@ body.lock .edit{pointer-events:none;opacity:.55}
 </style>
 <main id="v-food" class="view" hidden>
   <section class="card edit"><div class="h"><h2>Add your food</h2><span id="fwho"></span></div>
-    <div class="snap"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M6 16h8l3-5h14l3 5h8v22H6z"/><circle cx="24" cy="26" r="7"/></svg>
-      <div style="font-size:15px;color:var(--mute)" id="fsnaptx">Take a photo of the plate before you eat. Claude estimates the calories and rates how healthy it is.</div>
-      <label class="btn sun" id="fphotol" style="display:grid;place-items:center;cursor:pointer" for="fphoto">Take or choose a photo</label>
-      <input id="fphoto" type="file" accept="image/*" capture="environment" hidden></div>
-    <div class="fld" id="fnotew" style="margin-top:12px"><label for="fnote">Anything Claude can’t see? (optional)</label><input id="fnote" type="text" maxlength="160" placeholder="e.g. cooked in butter, ate half"></div>
+    <div class="fld"><label for="fdesc">What did you eat?</label><input id="fdesc" type="text" maxlength="200" placeholder="e.g. 2 slices of wholemeal toast with butter and a latte" autocomplete="off"></div>
+    <div class="fld" id="fkw" style="margin-top:10px"><label for="fmank">Calories, only if you know them</label><input id="fmank" type="number" inputmode="numeric" min="0" max="5000" placeholder="Leave blank and we’ll estimate"></div>
+    <div class="btns"><button class="btn sun" id="fgo">Estimate calories</button></div>
+    <p id="fhint" style="font-size:13px;color:var(--mute);margin:10px 0 0">Say how much where you can: “2 eggs”, “a large latte”, “half a pizza”, “150g rice”. Ticking a planned meal on Today adds it for you.</p>
     <div id="fres"></div>
-    <details id="fmore" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">No photo? Describe it instead</summary>
-      <div class="fld" id="fdescw"><label for="fdesc">What did you eat?</label><input id="fdesc" type="text" maxlength="200" placeholder="e.g. 2 slices of toast with butter and a latte"></div>
-      <div class="btns" id="fdescb"><button class="btn" id="fdescgo">Estimate</button></div>
-      <div class="fld" style="margin-top:12px"><label for="fmann" id="fmanl">Or type your own: name and calories</label><div style="display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:8px"><input id="fmann" type="text" maxlength="80" placeholder="Name"><input id="fmank" type="number" inputmode="numeric" placeholder="kcal" aria-label="Calories"><button class="btn alt" id="fmango">Add</button></div></div>
-    </details>
   </section>
   <section class="card"><div class="h"><h2 id="flogt">Food log</h2><span id="flogs"></span></div><div class="flog" id="flog"></div></section>
 </main>
@@ -655,15 +649,237 @@ function renderWater(){const i=S.day,p=S.who,g=waterGoal(p),n=Number(dayState(i,
 /* ---------- Food ---------- */
 let pending=null;
 function renderFood(){const i=S.day,p=S.who,list=foodOf(i,p),T=totals(list),d=dayDate(i);
-  $('fwho').textContent='for '+NAMES[p];$('fsnaptx').textContent=p==='c'?'Take a photo of the plate before you eat. Claude estimates the calories and rates how healthy it is.':'Take a photo of the plate. Claude rates how healthy it is, with a tip.';$('fmank').hidden=p!=='c';$('fmanl').textContent=p==='c'?'Or type your own: name and calories':'Or just type what it was';
-  /* photo and description estimates need Claude, which this page doesn't have: show the typed entry instead */
-  const ai=!!sampler;['fphotol','fnotew','fdescw','fdescb'].forEach(id=>$(id).hidden=!ai);
-  if(!ai){$('fsnaptx').textContent=p==='c'?'Type what you ate and roughly how many calories. Ticking a planned meal on Today adds it for you.':'Type what you ate. Ticking a planned meal on Today adds it for you.';$('fmore').open=true;$('fmore').querySelector('summary').hidden=true;$('fmanl').textContent=p==='c'?'Name and calories':'What it was'}
+  $('fwho').textContent='for '+NAMES[p];$('fkw').hidden=p!=='c';$('fgo').textContent=p==='c'&&Number($('fmank').value)>0?'Add':'Estimate'+(p==='c'?' calories':' and add');
   $('flogt').textContent=(idxOf(new Date())===i?'Today':DLONG[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()])+'’s log';
   $('flogs').textContent=p==='c'?nf(T.k)+' kcal':(T.n?'Average score '+(T.h/T.n).toFixed(1)+'/10':'');
   $('flog').innerHTML=list.length?list.slice().sort((a,b)=>a.t-b.t).map(e=>{const j=list.indexOf(e);return '<div class="row">'+(e.img&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(e.img)?'<img alt="" src="'+e.img+'">':'<div class="ph">'+(e.src==='plan'?'Plan':'Food')+'</div>')+'<div><div class="n">'+esc(e.name)+'</div><small>'+clock(e.t)+' · '+scoreTag(e.h)+(e.v?' '+esc(e.v):'')+'</small></div>'+
     (p!=='c'?'<span></span>'+(S.ro?'<span></span>':'<button class="x" data-fx="'+j+'" aria-label="Delete '+esc(e.name)+'">×</button>'):S.ro?'<span class="kc">'+nf(e.kcal)+'</span><span></span>':'<input type="number" inputmode="numeric" data-fk="'+j+'" value="'+(Number(e.kcal)||0)+'" aria-label="Calories for '+esc(e.name)+'"><button class="x" data-fx="'+j+'" aria-label="Delete '+esc(e.name)+'">×</button>')+'</div>'}).join(''):'<div class="empty">Nothing logged yet. Add food above or tick a planned meal on Today.</div>';
-  $('fdescgo').disabled=!sampler}
+}
+/* ---------- built-in calorie estimator: typical UK portions, no internet needed ----------
+   Each line: names (comma separated) | portion | kcal per portion | grams per portion | health 1-10 */
+const FOODS=`wholemeal toast,wholemeal bread,brown toast,brown bread,granary toast,granary bread,seeded bread|slice|85|38|7
+toast,bread,white toast,white bread,slice of bread,sourdough|slice|80|36|4
+crumpet|crumpet|90|55|4
+bagel|bagel|250|85|4
+croissant|croissant|230|60|2
+pain au chocolat|pastry|260|60|2
+english muffin|muffin|135|60|5
+wrap,tortilla|wrap|180|62|5
+pitta,pita|pitta|160|60|5
+bread roll,roll,bap,cob,barm|roll|150|55|5
+naan|naan|300|90|3
+porridge|bowl|200|250|8
+oats,rolled oats|40 g|150|40|8
+overnight oats|jar|300|250|9
+baked oats|slice|330|150|8
+weetabix|biscuit|68|19|8
+shredded wheat|biscuit|75|22|8
+cereal,cornflakes,rice krispies,special k,crunchy nut,cheerios,coco pops,frosties|bowl|120|30|3
+granola|bowl|210|45|5
+muesli|bowl|165|45|6
+greek yoghurt,greek yogurt|pot|140|150|8
+yoghurt,yogurt|pot|120|125|7
+scrambled egg,scrambled eggs|egg|90|60|7
+fried egg|egg|95|55|5
+boiled egg,poached egg,egg|egg|75|55|8
+omelette|2-egg omelette|200|130|7
+bacon,rasher|rasher|60|25|3
+sausage,sausages|sausage|140|55|2
+black pudding|slice|100|35|3
+hash brown|hash brown|90|45|3
+baked beans,beans|half tin|160|200|7
+full english,fry up,fry-up|plate|800|450|2
+pancake|pancake|90|40|4
+butter,spread,margarine|knob|60|8|3
+jam,marmalade|teaspoon|40|15|2
+peanut butter|tablespoon|95|15|5
+honey,syrup|teaspoon|22|7|2
+nutella,chocolate spread|tablespoon|80|15|1
+latte|medium|190|350|5
+cappuccino|medium|120|300|5
+flat white|cup|110|220|5
+mocha|medium|290|350|2
+americano,black coffee,espresso|cup|5|250|7
+coffee|cup with milk|25|250|7
+tea,cuppa,cup of tea,brew|cup with milk|20|250|8
+hot chocolate|mug|220|300|2
+orange juice,apple juice,fruit juice,juice|glass|90|200|4
+smoothie|bottle|200|250|5
+milk|glass|100|200|6
+diet coke,coke zero,pepsi max,diet lemonade,diet fizzy,zero sugar|can|1|330|4
+coke,cola,pepsi,lemonade,fanta,irn bru,fizzy drink|can|140|330|1
+energy drink,red bull,monster|can|110|250|1
+squash,cordial|glass|10|250|5
+water,sparkling water|glass|0|250|10
+lager,beer,cider,ale,bitter|pint|220|568|1
+wine,red wine,white wine,rose|glass|160|175|1
+prosecco,champagne,fizz|glass|90|125|1
+gin and tonic,g&t,vodka and coke,rum and coke|drink|140|250|1
+spirit,vodka,gin,whisky,rum,shot|shot|60|25|1
+protein shake|shake|150|300|7
+sandwich|sandwich|400|200|5
+blt|sandwich|450|200|4
+cheese sandwich|sandwich|450|180|4
+ham sandwich|sandwich|330|180|5
+tuna sandwich,tuna mayo sandwich|sandwich|420|200|6
+chicken sandwich|sandwich|400|200|6
+egg sandwich,egg mayo sandwich|sandwich|420|190|5
+toastie|toastie|430|170|5
+meal deal|meal deal|750|400|3
+soup|bowl|180|300|8
+crisps|packet|130|25|2
+sausage roll|sausage roll|330|110|2
+pasty|pasty|500|200|2
+pork pie|pie|360|140|2
+scotch egg|egg|280|110|3
+pie|portion|500|230|3
+quiche|slice|350|150|3
+jacket potato,baked potato|potato|250|250|7
+chips|portion|300|150|3
+fries,french fries|medium portion|340|115|2
+mash,mashed potato|portion|170|180|6
+roast potatoes,roasties|3 potatoes|220|150|4
+new potatoes,boiled potatoes,potatoes,potato|potato|90|110|7
+sweet potato|potato|150|180|8
+sweet potato fries,sweet potato wedges|portion|250|150|6
+wedges,potato wedges|portion|250|150|5
+rice,boiled rice,basmati|plate|230|180|6
+egg fried rice,fried rice|portion|500|300|3
+pasta,spaghetti,penne,fusilli|plate|300|200|6
+noodles|plate|280|200|5
+couscous|portion|200|150|6
+chicken breast|breast|165|120|9
+chicken thigh,chicken thighs|thigh|150|90|7
+chicken|portion|230|120|8
+roast chicken|portion|250|130|8
+chicken nuggets,nuggets|nugget|50|18|2
+fried chicken,kfc|piece|250|110|2
+chicken wings,wings|wing|90|35|3
+chicken curry,curry|portion|450|350|5
+tikka masala,korma,butter chicken|portion|550|350|3
+steak|steak|450|225|6
+beef mince,mince|100 g|200|100|6
+burger|homemade burger|300|120|4
+big mac,cheeseburger,takeaway burger|burger|550|220|2
+hot dog|hot dog|300|120|2
+kebab,doner|kebab|650|300|1
+pizza|slice|280|110|3
+whole pizza,large pizza|pizza|1100|440|2
+half a pizza,half pizza|half pizza|550|220|2
+mushy peas|portion|70|80|8
+white fish,cod,haddock,fish fillet,basa,pollock|fillet|110|120|9
+fish|fillet|110|120|9
+salmon|fillet|250|120|9
+fish and chips,fish & chips|portion|900|450|2
+fish fingers,fish finger|finger|55|28|5
+fish cake,fishcake|fishcake|190|90|4
+tuna|tin|110|110|8
+prawns,prawn|100 g|70|100|8
+lasagne,lasagna|portion|500|350|5
+spaghetti bolognese,spag bol,bolognese|plate|550|450|6
+shepherd's pie,shepherds pie,cottage pie|portion|450|350|6
+stew,casserole,hotpot|bowl|400|400|7
+chilli con carne,chilli|portion|400|350|7
+stir fry,stir-fry|plate|400|350|7
+fajita,fajitas|fajita|250|150|6
+burrito|burrito|800|400|3
+roast dinner,sunday roast,christmas dinner|plate|800|500|5
+yorkshire pudding,yorkshire puddings,yorkshire|pudding|90|30|3
+gravy|portion|30|60|3
+stuffing|ball|100|40|3
+pigs in blankets,pig in blanket|piece|70|25|2
+cranberry sauce|tablespoon|40|20|3
+salad,side salad,green salad|side salad|30|100|10
+caesar salad|bowl|400|250|5
+coleslaw|tablespoon|50|30|3
+vegetables,veg,veggies,mixed veg|portion|35|80|10
+broccoli,cauliflower,cabbage,green beans,sprouts,brussels sprouts,kale,courgette,leeks|portion|30|80|10
+carrots,carrot|portion|30|80|10
+peas|portion|55|80|9
+sweetcorn,corn|portion|70|80|8
+spinach|handful|20|80|10
+tomato,tomatoes,cherry tomatoes|tomato|15|80|10
+cucumber|portion|10|80|10
+avocado|half|130|80|8
+mushrooms,mushroom|portion|15|80|10
+onion,onions|onion|40|100|9
+pepper,peppers|pepper|30|120|10
+cheese,cheddar,mozzarella,brie,feta,parmesan|30 g|125|30|4
+halloumi|3 slices|260|80|4
+ham|slice|25|25|4
+chorizo,salami,pepperoni|5 slices|100|25|2
+hummus,houmous|tablespoon|90|30|7
+apple|apple|60|120|10
+banana|banana|100|120|9
+orange|orange|60|130|10
+satsuma,clementine,tangerine,easy peeler,easy peelers,mandarin|fruit|30|70|10
+grapes|handful|55|80|9
+strawberries,raspberries,blueberries,berries,blackberries|handful|25|80|10
+pear|pear|70|150|10
+mango|half|100|150|9
+kiwi|kiwi|45|75|10
+melon,watermelon,pineapple|slice|40|150|10
+raisins,sultanas,dried fruit|small box|90|30|6
+fruit|piece|60|100|10
+chocolate bar,chocolate,dairy milk,mars,snickers,twix,galaxy|bar|240|45|1
+kitkat,kit kat|2 fingers|105|21|1
+quality street,roses,celebrations,heroes|sweet|45|9|1
+biscuit,biscuits,custard cream,bourbon,rich tea|biscuit|50|10|2
+digestive,hobnob|biscuit|75|15|3
+chocolate digestive,chocolate biscuit|biscuit|85|17|2
+cookie|cookie|200|45|1
+cake|slice|350|90|1
+brownie|brownie|300|65|1
+muffin,cupcake|muffin|400|110|1
+doughnut,donut|doughnut|250|70|1
+flapjack|flapjack|300|70|3
+mince pie,mince pies|pie|230|55|1
+christmas pudding|portion|330|100|1
+trifle|bowl|300|150|1
+custard|portion|120|120|3
+ice cream|scoop|130|60|2
+sweets,haribo,jelly babies|small bag|170|50|1
+popcorn|bag|150|30|4
+nuts,almonds,cashews,peanuts,mixed nuts|handful|180|30|7
+cereal bar,granola bar|bar|100|25|4
+protein bar|bar|200|60|6
+rice cake,rice cakes|rice cake|30|8|5
+mayo,mayonnaise|tablespoon|100|15|2
+ketchup,tomato sauce,brown sauce,bbq sauce|tablespoon|20|17|3
+olive oil,oil|tablespoon|120|14|5
+salad dressing,dressing|tablespoon|60|15|4
+cream,double cream|tablespoon|50|15|2
+sugar|teaspoon|16|4|1
+chinese takeaway|main|700|400|2
+sweet and sour|portion|650|350|2
+spring roll,spring rolls|roll|150|60|2
+prawn crackers|bag|130|25|1
+poppadom,poppadoms|poppadom|65|13|2
+onion bhaji,bhaji|bhaji|190|70|2
+samosa|samosa|250|80|2
+sushi|piece|45|30|7
+garlic bread|slice|150|40|2`.split('\n').map(l=>{const[a,u,k,g,h]=l.split('|');return {names:a.split(','),u,k:+k,g:+g,h:+h}});
+const NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,half:.5,quarter:.25,couple:2,few:3,both:2,double:2,dozen:12};
+const FKEYS=[];FOODS.forEach(f=>f.names.forEach(n=>FKEYS.push([n.trim(),f])));FKEYS.sort((a,b)=>b[0].length-a[0].length);
+const STOPW=/^(and|with|on|of|a|an|the|some|bit|bits|my|small|large|big|medium|little|plus|then|for|in|at|to|slice|slices|piece|pieces|portion|portions|plate|bowl|cup|mug|glass|handful|ate|had|lunch|dinner|breakfast|snack|homemade|home|made|cooked|scrambled|poached|fried|mushy|steamed|mashed|stewed|plain|lentil|veggie|vegetable|wholemeal|brown|white|hot|cold|leftover|leftovers|fresh|grilled|roasted|roast|boiled|baked|toasted|tin|tins|can|cans|packet|pack|bag|bar|g|ml|kg|x)$/;
+function estimate(text){let s=' '+String(text).toLowerCase().replace(/[’']/g,"'").replace(/(\d)\s*(g|gr|grams?|ml)\b/g,'$1g ').replace(/[^a-z0-9.'&\s-]/g,' ')+' ';
+  const found=[];
+  FKEYS.forEach(([n,f])=>{const re=new RegExp('(^|[^a-z])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e?s)?(?=[^a-z]|$)','g');let m;while((m=re.exec(s))){const at=m.index+m[1].length,len=m[0].length-m[1].length;found.push({at,len,f,name:n});s=s.slice(0,at)+' '.repeat(len)+s.slice(at+len);re.lastIndex=0}});
+  found.sort((a,b)=>a.at-b.at);
+  const orig=' '+String(text).toLowerCase().replace(/[’']/g,"'").replace(/(\d)\s*(g|gr|grams?|ml)\b/g,'$1g ').replace(/[^a-z0-9.'&\s-]/g,' ')+' ';
+  const items=[];let prevEnd=0;
+  found.forEach((x,j)=>{const before=orig.slice(prevEnd,x.at),words=before.trim().split(/\s+/).slice(-6);prevEnd=x.at+x.len;
+    let q=1,grams=0,size=1,set=false;
+    words.forEach(w=>{if(/^\d+(\.\d+)?g$/.test(w))grams=parseFloat(w);else if(/^\d+(\.\d+)?$/.test(w)){q=parseFloat(w);set=true}else if(NUMW[w]!==undefined&&!((w==='a'||w==='an')&&set)){q=NUMW[w];set=true}});
+    if(words.some(w=>/^(small|little|mini)$/.test(w)))size=.7;if(words.some(w=>/^(large|big|huge|massive)$/.test(w)))size=1.4;
+    /* numbers written straight after the food, e.g. "eggs x2" */
+    const after=orig.slice(x.at+x.len,x.at+x.len+6).match(/^\s*x\s*(\d+)/);if(after)q=+after[1];
+    const f=x.f,kc=grams?f.k*grams/f.g:f.k*q*size;
+    items.push({food:x.name,label:grams?grams+' g '+x.name:(q!==1?(q===.5?'half ':q+' × '):'')+(size<1?'small ':size>1?'large ':'')+x.name+(grams||q!==1||size!==1?'':' ('+f.u+')'),kcal:Math.round(kc),h:f.h})});
+  const left=s.split(/\s+/).filter(w=>w&&!/^\d/.test(w)&&!STOPW.test(w)&&NUMW[w]===undefined&&w.length>2);
+  const kcal=items.reduce((a,x)=>a+x.kcal,0),h=kcal?Math.round(items.reduce((a,x)=>a+x.h*Math.max(x.kcal,20),0)/items.reduce((a,x)=>a+Math.max(x.kcal,20),0)):(items.length?Math.round(items.reduce((a,x)=>a+x.h,0)/items.length):0);
+  return {items,kcal,h,unknown:left}}
+function quickName(t){t=String(t).trim().replace(/\s+/g,' ');return (t.charAt(0).toUpperCase()+t.slice(1)).slice(0,80)}
 function slotNow(){const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<17?'Snack':h<21?'Dinner':'Snack'}
 function thumb(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=160,c=document.createElement('canvas');c.width=s;c.height=s;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.6))};im.onerror=()=>{URL.revokeObjectURL(u);res('')};im.src=u})}
 const PROMPT=(who,note,desc)=>'You are a careful nutrition assistant for a UK family trying to eat healthily on a budget. '+(desc?'The person described what they ate: "'+desc+'".':'The photo shows food that '+who+' is about to eat.')+(note?' Extra detail from them: "'+note+'".':'')+
@@ -674,7 +890,7 @@ async function analyse(opts){const out=$('fres');out.innerHTML='<div class="thin
     pending={name:String(j.name||'Meal').slice(0,80),kcal:Math.round(Number(j.kcal)),p:Math.round(Number(j.protein)||0),c:Math.round(Number(j.carbs)||0),f:Math.round(Number(j.fat)||0),fib:Math.round(Number(j.fibre)||0),h:clamp(Math.round(Number(j.health)||0),1,10),v:String(j.verdict||'').slice(0,160),tip:String(j.tip||'').slice(0,160),items:Array.isArray(j.items)?j.items.slice(0,8).map(x=>String(x.food||'')+(x.grams?' '+Math.round(Number(x.grams))+' g':'')):[],img:opts.thumb||'',src:opts.img?'photo':'text'};
     showPending()}catch(e){pending=null;out.innerHTML='<p class="note" style="margin-top:12px">Couldn’t estimate that. Try again or add it by hand.</p>'}}
 function showPending(){const e=pending;if(!e){$('fres').innerHTML='';return}
-  $('fres').innerHTML='<div class="prev">'+(e.img?'<img alt="Your photo" src="'+e.img+'">':'<div></div>')+'<div class="res"><h3>'+esc(e.name)+'</h3><div>'+scoreTag(e.h)+(S.who==='c'?' <span class="kc" style="margin-left:6px">'+nf(e.kcal)+' kcal</span>':'')+'</div><div class="items">'+esc(e.items.join(', '))+'</div><div style="font-size:14px">'+esc(e.v)+'</div>'+(e.tip?'<div style="font-size:14px;color:var(--sun2);margin-top:4px">Tip: '+esc(e.tip)+'</div>':'')+'</div></div>'+
+  $('fres').innerHTML='<div class="prev"'+(e.img?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+(e.img?'<img alt="Your photo" src="'+e.img+'">':'')+'<div class="res"><h3>'+esc(e.name)+'</h3><div>'+scoreTag(e.h)+(S.who==='c'?' <span class="kc" style="margin-left:6px">'+nf(e.kcal)+' kcal</span>':'')+'</div><div class="items">'+esc(e.items.join(', '))+'</div><div style="font-size:14px">'+esc(e.v||'Estimated from typical UK portions. Change the number if you know better.')+'</div>'+(e.unknown&&e.unknown.length?'<div style="font-size:14px;color:var(--sun2);margin-top:4px">Not counted: '+esc(e.unknown.join(', '))+'. Add them separately or adjust the total.</div>':'')+(e.tip?'<div style="font-size:14px;color:var(--sun2);margin-top:4px">Tip: '+esc(e.tip)+'</div>':'')+'</div></div>'+
   '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px">'+(S.who==='c'?'<div class="fld"><label for="pk">Calories</label><input id="pk" type="number" inputmode="numeric" value="'+e.kcal+'"></div>':'')+'<div class="fld"><label for="ps">Meal</label><select id="ps">'+['Breakfast','Lunch','Dinner','Snack'].map(s=>'<option'+(s===slotNow()?' selected':'')+'>'+s+'</option>').join('')+'</select></div></div>'+
   '<div class="btns"><button class="btn sun" id="psave">Save to '+NAMES[S.who]+'’s log</button><button class="btn alt" id="pcancel">Discard</button></div>'}
 function addEntry(e){const list=foodOf(S.day,S.who).concat([Object.assign({t:Date.now()},e)]);setFood(S.day,S.who,list)}
@@ -894,13 +1110,17 @@ $('tmeals').addEventListener('click',e=>{const b=e.target.closest('[data-plan]')
 $('ttasks').addEventListener('change',e=>{if(e.target.id==='stin'){const v=Math.max(0,Math.round(Number(e.target.value)||0));setDay(S.day,S.who,{s:v});if(v>=baseSteps(week(S.day)))toast('Steps goal hit')}});
 $('waterc').addEventListener('click',e=>{const a=e.target.closest('[data-wa]'),g=e.target.closest('[data-wg]');if((!a&&!g)||S.ro)return;const cur=Number(dayState(S.day,S.who).wa)||0;
   let v=a?cur+Number(a.dataset.wa):(Number(g.dataset.wg)===cur?cur-1:Number(g.dataset.wg));v=clamp(v,0,20);if(v===cur)return;setDay(S.day,S.who,{wa:v});if(v===waterGoal(S.who))toast('Water goal hit')});
-$('fphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  if(!sampler||!canImg){toast('Photo estimates aren’t available here. Add the food by name instead.');return}
-  const th=await thumb(f);pending={img:th};analyse({img:f,thumb:th})});
-$('fdescgo').onclick=()=>{const d=($('fdesc').value||'').trim();if(!d){toast('Describe what you ate');return}if(!sampler){toast('Estimates aren’t available here');return}analyse({desc:d.slice(0,200)})};
-$('fmango').onclick=()=>{const n=($('fmann').value||'').trim().slice(0,80),k=Math.round(Number($('fmank').value))||0;if(!n||(S.who==='c'&&!k)||k<0||k>5000){toast(S.who==='c'?'Add a name and calories':'Add a name');return}addEntry({src:'manual',name:n,kcal:k,slot:slotNow()});$('fmann').value='';$('fmank').value='';toast('Added')};
+function quickAdd(){const d=($('fdesc').value||'').trim(),own=Math.round(Number($('fmank').value))||0;
+  if(!d){toast('Say what you ate');$('fdesc').focus();return}if(own<0||own>5000){toast('Check the calories');return}
+  const E=estimate(d);
+  if(own&&S.who==='c'){addEntry({src:'manual',name:quickName(d),kcal:own,h:E.h||0,slot:slotNow()});$('fdesc').value='';$('fmank').value='';pending=null;$('fres').innerHTML='';toast('Added');return}
+  if(!E.items.length){pending=null;$('fres').innerHTML='<p class="note" style="margin-top:12px"><b>Couldn’t work that one out</b>'+(S.who==='c'?'Try simpler words (for example “chicken curry and rice”), or type the calories in the box above if you know them.':'Try simpler words, for example “chicken curry and rice”.')+'</p>';return}
+  pending={name:quickName(d),kcal:E.kcal,h:E.h,v:'',tip:'',items:E.items.map(x=>x.label+(S.who==='c'?' ≈ '+nf(x.kcal):'')),img:'',src:'text',unknown:E.unknown};showPending()}
+$('fgo').onclick=quickAdd;
+$('fdesc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickAdd()}});
+$('fmank').addEventListener('input',()=>{$('fgo').textContent=Number($('fmank').value)>0?'Add':'Estimate calories'});
 $('fres').addEventListener('click',e=>{if(e.target.id==='pcancel'){pending=null;$('fres').innerHTML='';return}
-  if(e.target.id==='psave'&&pending){const k=($('pk')&&Math.round(Number($('pk').value)))||pending.kcal;const en=Object.assign({},pending,{kcal:clamp(k,0,5000),slot:$('ps').value});delete en.items;delete en.tip;addEntry(en);pending=null;$('fres').innerHTML='';$('fnote').value='';$('fdesc').value='';toast('Saved to '+NAMES[S.who]+'’s log')}});
+  if(e.target.id==='psave'&&pending){const k=($('pk')&&Math.round(Number($('pk').value)))||pending.kcal;const en=Object.assign({},pending,{kcal:clamp(k,0,5000),slot:$('ps').value});delete en.items;delete en.tip;delete en.unknown;addEntry(en);pending=null;$('fres').innerHTML='';$('fdesc').value='';$('fmank').value='';toast('Saved to '+NAMES[S.who]+'’s log')}});
 $('flog').addEventListener('change',e=>{const j=e.target.dataset.fk;if(j===undefined)return;const l=foodOf(S.day,S.who).map(x=>Object.assign({},x));l[Number(j)].kcal=clamp(Math.round(Number(e.target.value)||0),0,5000);setFood(S.day,S.who,l)});
 $('flog').addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b||S.ro)return;const l=foodOf(S.day,S.who).slice();l.splice(Number(b.dataset.fx),1);setFood(S.day,S.who,l)});
 ['mt0','mt1','mt2'].forEach((id,j)=>$(id).onclick=()=>{S.mt=j;render()});
