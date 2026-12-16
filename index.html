@@ -154,6 +154,7 @@ body.lock .edit{pointer-events:none;opacity:.55}
 </style>
 <main id="v-food" class="view" hidden>
   <section class="card edit"><div class="h"><h2>Add your food</h2><span id="fwho"></span></div>
+    <div id="fphw" hidden><label class="btn sun" for="fphoto" style="display:grid;place-items:center;cursor:pointer;width:100%">Take or choose a photo</label><input id="fphoto" type="file" accept="image/*" hidden><div style="text-align:center;color:var(--mute);font-size:14px;margin:12px 0 4px">or describe it</div></div>
     <div class="fld"><label for="fdesc">What did you eat?</label><input id="fdesc" type="text" maxlength="200" placeholder="e.g. 2 slices of wholemeal toast with butter and a latte" autocomplete="off"></div>
     <div class="fld" id="fkw" style="margin-top:10px"><label for="fmank">Calories, only if you know them</label><input id="fmank" type="number" inputmode="numeric" min="0" max="5000" placeholder="Leave blank and we’ll estimate"></div>
     <div class="btns"><button class="btn sun" id="fgo">Estimate calories</button></div>
@@ -571,6 +572,7 @@ const FOCUS=['stin','fnote','fdesc','fmann','fmank','pk','kh','ka','kk','wk','wd
 async function pull(){if(!live()||busy||pulling)return;pulling=true;const seq=wseq;
   try{const r=await api('getAll',REV);
     if(!ME){ME=r.me;let had=null;try{had=localStorage.getItem('fswho')}catch(e){}if(!had&&ME&&S.who!==ME){S.who=ME;render()}}
+    if(r.ai&&!sampler){sampler=makeAI();canImg=true;if($('player').hidden)render()}
     if(r.docs&&seq===wseq&&!busy){REV=r.rev;applyDocs(r.docs);saveLocal();const a=document.activeElement;if(!(a&&FOCUS.includes(a.id))&&$('player').hidden)render()}
     if(!busy)sync('Synced','on')}
   catch(e){if(e&&e.app&&/link/i.test(e.message))linkProblem(e.message);else sync('Offline, will retry','off')}
@@ -649,7 +651,7 @@ function renderWater(){const i=S.day,p=S.who,g=waterGoal(p),n=Number(dayState(i,
 /* ---------- Food ---------- */
 let pending=null;
 function renderFood(){const i=S.day,p=S.who,list=foodOf(i,p),T=totals(list),d=dayDate(i);
-  $('fwho').textContent='for '+NAMES[p];$('fkw').hidden=p!=='c';$('fgo').textContent=p==='c'&&Number($('fmank').value)>0?'Add':'Estimate'+(p==='c'?' calories':' and add');
+  $('fwho').textContent='for '+NAMES[p];$('fphw').hidden=!(sampler&&canImg);$('fgo').className=sampler?'btn':'btn sun';$('fkw').hidden=p!=='c';$('fgo').textContent=p==='c'&&Number($('fmank').value)>0?'Add':'Estimate'+(p==='c'?' calories':' and add');
   $('flogt').textContent=(idxOf(new Date())===i?'Today':DLONG[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()])+'’s log';
   $('flogs').textContent=p==='c'?nf(T.k)+' kcal':(T.n?'Average score '+(T.h/T.n).toFixed(1)+'/10':'');
   $('flog').innerHTML=list.length?list.slice().sort((a,b)=>a.t-b.t).map(e=>{const j=list.indexOf(e);return '<div class="row">'+(e.img&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(e.img)?'<img alt="" src="'+e.img+'">':'<div class="ph">'+(e.src==='plan'?'Plan':'Food')+'</div>')+'<div><div class="n">'+esc(e.name)+'</div><small>'+clock(e.t)+' · '+scoreTag(e.h)+(e.v?' '+esc(e.v):'')+'</small></div>'+
@@ -880,15 +882,19 @@ function estimate(text){let s=' '+String(text).toLowerCase().replace(/[’']/g,"
   const kcal=items.reduce((a,x)=>a+x.kcal,0),h=kcal?Math.round(items.reduce((a,x)=>a+x.h*Math.max(x.kcal,20),0)/items.reduce((a,x)=>a+Math.max(x.kcal,20),0)):(items.length?Math.round(items.reduce((a,x)=>a+x.h,0)/items.length):0);
   return {items,kcal,h,unknown:left}}
 function quickName(t){t=String(t).trim().replace(/\s+/g,' ');return (t.charAt(0).toUpperCase()+t.slice(1)).slice(0,80)}
+function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('photo'))};im.src=u})}
+function makeAI(){const f=async prompt=>{const r=await api('ai',{prompt});return {text:String(r.text||'')}};
+  f.json=async(prompt,o)=>{const img=o&&o.images&&o.images[0]?await shrink(o.images[0],1024):'';const r=await api('ai',{prompt,img,json:true});const t=String(r.text||'').replace(/```(json)?/g,'').trim();try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw e}};
+  f.limits=async()=>({images:true});return f}
 function slotNow(){const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<17?'Snack':h<21?'Dinner':'Snack'}
 function thumb(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=160,c=document.createElement('canvas');c.width=s;c.height=s;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.6))};im.onerror=()=>{URL.revokeObjectURL(u);res('')};im.src=u})}
 const PROMPT=(who,note,desc)=>'You are a careful nutrition assistant for a UK family trying to eat healthily on a budget. '+(desc?'The person described what they ate: "'+desc+'".':'The photo shows food that '+who+' is about to eat.')+(note?' Extra detail from them: "'+note+'".':'')+
  ' Identify each food, estimate the portion in grams as eaten (UK home portions unless the photo shows otherwise), then estimate total calories and macros. Rate how healthy the meal is from 1 (very unhealthy) to 10 (very healthy), weighing vegetables and fibre, protein, how processed it is, added sugar, saturated fat and portion size. Reply with only JSON like {"name":"Spaghetti bolognese with side salad","items":[{"food":"wholewheat spaghetti","grams":180,"kcal":250}],"kcal":620,"protein":32,"carbs":70,"fat":18,"fibre":9,"health":8,"verdict":"Balanced plate with lots of veg.","tip":"Add a handful of spinach to the sauce next time."} with integers for numbers. If there is no food, reply {"error":"No food found"}.';
-async function analyse(opts){const out=$('fres');out.innerHTML='<div class="thinking">Thinking… Claude is looking at the food.</div>';
-  try{const j=await sampler.json(PROMPT(NAMES[S.who],($('fnote').value||'').trim().slice(0,160),opts.desc||''),opts.img?{images:[opts.img]}:{});
-    if(!j||j.error||!Number(j.kcal)){out.innerHTML='<p class="note" style="margin-top:12px">'+esc((j&&j.error)||'Couldn’t read that. Try another photo or describe it.')+'</p>';pending=null;return}
+async function analyse(opts){const out=$('fres');out.innerHTML='<div class="thinking">Working it out…</div>';
+  try{const j=await sampler.json(PROMPT(NAMES[S.who],'',opts.desc||''),opts.img?{images:[opts.img]}:{});
+    if(!j||j.error||!Number(j.kcal)){if(opts.desc&&builtin(opts.desc))return;out.innerHTML='<p class="note" style="margin-top:12px">'+esc((j&&j.error)||'Couldn’t read that. Try another photo or describe it.')+'</p>';pending=null;return}
     pending={name:String(j.name||'Meal').slice(0,80),kcal:Math.round(Number(j.kcal)),p:Math.round(Number(j.protein)||0),c:Math.round(Number(j.carbs)||0),f:Math.round(Number(j.fat)||0),fib:Math.round(Number(j.fibre)||0),h:clamp(Math.round(Number(j.health)||0),1,10),v:String(j.verdict||'').slice(0,160),tip:String(j.tip||'').slice(0,160),items:Array.isArray(j.items)?j.items.slice(0,8).map(x=>String(x.food||'')+(x.grams?' '+Math.round(Number(x.grams))+' g':'')):[],img:opts.thumb||'',src:opts.img?'photo':'text'};
-    showPending()}catch(e){pending=null;out.innerHTML='<p class="note" style="margin-top:12px">Couldn’t estimate that. Try again or add it by hand.</p>'}}
+    showPending()}catch(e){pending=null;if(opts.desc&&builtin(opts.desc))return;out.innerHTML='<p class="note" style="margin-top:12px">'+esc(e&&e.app?e.message:'Couldn’t estimate that.')+' Try again, or describe it instead.</p>'}}
 function showPending(){const e=pending;if(!e){$('fres').innerHTML='';return}
   $('fres').innerHTML='<div class="prev"'+(e.img?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+(e.img?'<img alt="Your photo" src="'+e.img+'">':'')+'<div class="res"><h3>'+esc(e.name)+'</h3><div>'+scoreTag(e.h)+(S.who==='c'?' <span class="kc" style="margin-left:6px">'+nf(e.kcal)+' kcal</span>':'')+'</div><div class="items">'+esc(e.items.join(', '))+'</div><div style="font-size:14px">'+esc(e.v||'Estimated from typical UK portions. Change the number if you know better.')+'</div>'+(e.unknown&&e.unknown.length?'<div style="font-size:14px;color:var(--sun2);margin-top:4px">Not counted: '+esc(e.unknown.join(', '))+'. Add them separately or adjust the total.</div>':'')+(e.tip?'<div style="font-size:14px;color:var(--sun2);margin-top:4px">Tip: '+esc(e.tip)+'</div>':'')+'</div></div>'+
   '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px">'+(S.who==='c'?'<div class="fld"><label for="pk">Calories</label><input id="pk" type="number" inputmode="numeric" value="'+e.kcal+'"></div>':'')+'<div class="fld"><label for="ps">Meal</label><select id="ps">'+['Breakfast','Lunch','Dinner','Snack'].map(s=>'<option'+(s===slotNow()?' selected':'')+'>'+s+'</option>').join('')+'</select></div></div>'+
@@ -1114,9 +1120,13 @@ function quickAdd(){const d=($('fdesc').value||'').trim(),own=Math.round(Number(
   if(!d){toast('Say what you ate');$('fdesc').focus();return}if(own<0||own>5000){toast('Check the calories');return}
   const E=estimate(d);
   if(own&&S.who==='c'){addEntry({src:'manual',name:quickName(d),kcal:own,h:E.h||0,slot:slotNow()});$('fdesc').value='';$('fmank').value='';pending=null;$('fres').innerHTML='';toast('Added');return}
-  if(!E.items.length){pending=null;$('fres').innerHTML='<p class="note" style="margin-top:12px"><b>Couldn’t work that one out</b>'+(S.who==='c'?'Try simpler words (for example “chicken curry and rice”), or type the calories in the box above if you know them.':'Try simpler words, for example “chicken curry and rice”.')+'</p>';return}
-  pending={name:quickName(d),kcal:E.kcal,h:E.h,v:'',tip:'',items:E.items.map(x=>x.label+(S.who==='c'?' ≈ '+nf(x.kcal):'')),img:'',src:'text',unknown:E.unknown};showPending()}
+  if(sampler){analyse({desc:d.slice(0,200)});return}
+  builtin(d)}
+function builtin(d){const E=estimate(d);
+  if(!E.items.length){pending=null;$('fres').innerHTML='<p class="note" style="margin-top:12px"><b>Couldn’t work that one out</b>'+(S.who==='c'?'Try simpler words (for example “chicken curry and rice”), or type the calories in the box above if you know them.':'Try simpler words, for example “chicken curry and rice”.')+'</p>';return false}
+  pending={name:quickName(d),kcal:E.kcal,h:E.h,v:'',tip:'',items:E.items.map(x=>x.label+(S.who==='c'?' ≈ '+nf(x.kcal):'')),img:'',src:'text',unknown:E.unknown};showPending();return true}
 $('fgo').onclick=quickAdd;
+$('fphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!sampler)return;const th=await thumb(f);pending={img:th};analyse({img:f,thumb:th})});
 $('fdesc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();quickAdd()}});
 $('fmank').addEventListener('input',()=>{$('fgo').textContent=Number($('fmank').value)>0?'Add':'Estimate calories'});
 $('fres').addEventListener('click',e=>{if(e.target.id==='pcancel'){pending=null;$('fres').innerHTML='';return}
